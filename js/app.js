@@ -71,7 +71,9 @@
       const ti = itemTitle(i), isPop = !!E.head[i], hit = truth.has(i), tr = itemTrend(i, T);
       if (hit) { hits++; if (!isPop) niche++; } if (isPop) pop++;
       const cv = cover(i);
-      return `<div class="card ${isPop ? 'pop' : 'niche'} ${hit ? 'hit' : ''}" title="${ti.name} ${ti.year}"><div class="poster" style="background:${cv.bg}"><div class="g">${cv.g}</div><div><div class="t">${ti.name}</div><div class="y">${ti.year}</div></div></div><div class="meta"><span class="tag">${isPop ? 'Popular' : 'Niche'}</span>${spark(tr.seg, tr.up)}</div></div>`;
+      const pp = S.ds === 'ml1m' && window.WPM.posters ? window.WPM.posters[i] : null;
+      const img = pp ? `<img src="https://image.tmdb.org/t/p/w185/${pp}.jpg" alt="" loading="lazy" onerror="this.parentNode.classList.remove('has-img');this.remove()">` : '';
+      return `<div class="card ${isPop ? 'pop' : 'niche'} ${hit ? 'hit' : ''}" title="${ti.name} ${ti.year}"><div class="poster${pp ? ' has-img' : ''}" style="background:${cv.bg}">${img}<div class="g">${cv.g}</div><div><div class="t">${ti.name}</div><div class="y">${ti.year}</div></div></div><div class="meta"><span class="tag">${isPop ? 'Popular' : 'Niche'}</span>${spark(tr.seg, tr.up)}</div></div>`;
     }).join('');
     return { truth, html: `<div class="rowhead"><h3 class="${cls}">${label}</h3><span class="chip hit">watched this month <b>${hits}</b></span><span class="chip niche">of them niche <b>${niche}</b></span><span class="chip">popular items <b>${pop}/20</b></span><span class="chip">computed in <b>${ms.toFixed(1)}</b> ms</span></div><div class="cards">${cards}</div>` };
   }

@@ -94,6 +94,9 @@ input[type=range] { accent-color: var(--ours); width: 150px; }
 .poster .g { font-size: 9.5px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; opacity: .85; position: relative; z-index: 1; }
 .poster .t { font-size: 13px; font-weight: 800; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; position: relative; z-index: 1; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
 .poster .y { font-size: 11px; opacity: .9; position: relative; z-index: 1; }
+.poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 2; }
+.poster.has-img { padding: 0; }
+.poster.has-img > div, .poster.has-img::after { display: none; }
 .card .meta { display: flex; justify-content: space-between; align-items: center; gap: 4px; padding: 5px 2px 2px; }
 .card .tag { font-size: 10.5px; font-weight: 800; letter-spacing: .3px; text-transform: uppercase; padding: 1px 6px; border-radius: 99px; }
 .card.pop .tag { color: #2f5bb7; background: #e8eefb; } .card.niche .tag { color: #b35a12; background: #fff0e3; }
