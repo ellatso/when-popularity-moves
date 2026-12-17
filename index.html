@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When Popularity Moves — ReelNow demo (Group 1)</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo"></span><div>ReelNow<small>research demo · When Popularity Moves · Group 1</small></div></div>
+  <nav class="tabs">
+    <button class="tab active" data-view="home">Home</button>
+    <button class="tab" data-view="platform">① Platform</button>
+    <button class="tab" data-view="why">② Why others fail</button>
+    <button class="tab" data-view="operator">③ Operator</button>
+    <button class="tab" data-view="results">④ Results</button>
+  </nav>
+  <div class="ds">Data
+    <div class="seg" id="dsSeg"><button data-ds="ml1m" class="on">MovieLens-1M · titles</button><button data-ds="douban">Douban · 9 yrs drift</button></div>
+  </div>
+</header>
+<div class="loading" id="loading">Loading the trained model…</div>
+
+<main>
+<!-- ================= HOME ================= -->
+<section class="view active" id="view-home">
+  <div class="hero">
+    <div class="live-badge">Live: the recommendation engine runs in your browser from the trained models</div>
+    <h1>Popularity moves.<br>Recommenders should <em>move with it</em>.</h1>
+    <p>ReelNow is a demo streaming platform. It serves the same users with three engines — plain <b class="c-mf">MF</b>, the newest popularity-debiasing method <b class="c-ddc">DDC (KDD 2026)</b>, and <b class="c-ours">ours</b> — and lets you push time forward to see which one goes stale.</p>
+    <div class="stats">
+      <div class="stat"><div class="q">Does popularity change over time?</div><div class="a">Yes, on long-horizon data</div><div class="n c-ddc">0.84 → 0.54</div><div class="m">How well the training-time popularity direction still ranks the current hits (1 = perfectly), Douban, 9 years.</div></div>
+      <div class="stat"><div class="q">Does static debiasing still help?</div><div class="a">No — its gain turns into a loss</div><div class="n" style="color:#e5595b">+11.9% → −19.8%</div><div class="m">DDC's gain over MF when only the split changes from random to by-time. Tmall, DDC's own dataset.</div></div>
+      <div class="stat"><div class="q">Can we fix it?</div><div class="a">Yes: anchor, then calibrate</div><div class="n c-ours">2.3×</div><div class="m">Accuracy of our pipeline vs. calibration alone at the same share of popular items. Douban, 3 seeds.</div></div>
+    </div>
+    <p style="margin-top:26px"><button class="btn" data-go="platform">▶ Try the platform</button></p>
+  </div>
+  <div class="grid3 how">
+    <div class="box"><div class="kicker">① Platform</div><h3>Watch engines go stale</h3><p>Pick a user, press <b>Next month</b>. Models are trained once; ours only re-counts what is popular now — no retraining. Green ✓ = the user really watched it.</p></div>
+    <div class="box"><div class="kicker">② Why others fail</div><h3>See the drift</h3><p>Scroll through time to watch the top films change, and flip DDC's evaluation from a random to a time split.</p></div>
+    <div class="box"><div class="kicker">③ Operator console</div><h3>Turn the knob, check the cost</h3><p>Set how much niche content to show, swap the backbone (MF ↔ LightGCN), and see the measured latency.</p></div>
+  </div>
+  <p class="note" style="margin-top:14px">Every number on this site is either computed live by the engine in <code>js/engine.js</code> or read from our experiment results. The engine reproduces the Python experiments exactly (<code>tests/parity.js</code>: max difference &lt; 1e-14, identical monthly hit counts).</p>
+</section>
+
+<!-- ================= PLATFORM ================= -->
+<section class="view" id="view-platform">
+  <div class="platform">
+    <div class="controls">
+      <div class="ctl">User <select id="userSel"></select> <button class="tbtn" id="randUser" title="random user">🎲</button></div>
+      <div class="ctl">Compare <div class="seg" id="beforeSeg"><button data-e="MF" class="on">MF</button><button data-e="DDC">DDC</button></div> vs <b class="c-ours">Ours</b></div>
+      <div class="ctl">Niche exposure ρ <input type="range" id="rhoP" min="0" max="4" step="1" value="4"><b id="rhoPv" style="color:#fff">1.00</b></div>
+      <div class="timebar">
+        <button class="tbtn" id="prevM">◀</button>
+        <div class="when" id="whenLbl"></div>
+        <button class="tbtn primary" id="nextM">Next month ▶</button>
+        <button class="tbtn" id="playM">Auto ▶▶</button>
+        <button class="tbtn" id="resetM">Reset</button>
+      </div>
+    </div>
+    <div class="userbar" id="userBar"></div>
+    <div class="row" id="rowBefore"></div>
+    <div class="row" id="rowAfter"></div>
+    <div class="board">
+      <div class="panel">
+        <h3>Scoreboard · all <span id="nUsers"></span> test users, computed live</h3>
+        <div class="legend"><span><i style="background:var(--mf)"></i>MF</span><span><i style="background:var(--ddc)"></i>DDC</span><span><i style="background:var(--ours)"></i>Ours (ρ shown above)</span></div>
+        <div class="chartbox" style="height:240px"><canvas id="boardChart"></canvas></div>
+        <div class="busy" id="boardBusy"></div>
+      </div>
+      <div class="panel" id="boardSum"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= WHY ================= -->
+<section class="view" id="view-why">
+  <h2>Why static debiasing fails: what is popular keeps moving</h2>
+  <p class="lead">DDC learns one "popularity direction" from all training data and pushes users away from it. When the hits change, it is removing yesterday's popularity.</p>
+  <div class="box">
+    <div class="kicker">A · Popularity time machine</div>
+    <h3 id="tmTitle">Top 10 films by share of all interactions</h3>
+    <div class="slider-row"><span class="note">time</span><input type="range" id="tmSlider" min="0" max="10" value="0"><b id="tmLbl"></b></div>
+    <div class="timeline-top">
+      <div><div class="note">First month of training data</div><ol class="toplist" id="tmFirst"></ol></div>
+      <div><div class="note" id="tmNowLbl">Selected month</div><ol class="toplist" id="tmNow"></ol><p class="note">Highlighted = not in the first month's top 10.</p></div>
+    </div>
+  </div>
+  <div class="grid2 section">
+    <div class="box">
+      <div class="kicker">B · H1: the learned direction goes stale</div>
+      <h3>Ranking power of the training-time popularity direction</h3>
+      <div class="chartbox"><canvas id="h1Chart"></canvas></div>
+      <p class="note">Per time window: Spearman correlation between items' position along DDC's global popularity direction and their real popularity in that window. 1 = still ranks the hits perfectly.</p>
+    </div>
+    <div class="box">
+      <div class="kicker">C · H2: only the split changed</div>
+      <h3>DDC's gain over MF on Tmall (MRR@10)</h3>
+      <div class="seg split-toggle" id="splitSeg"><button data-s="random" class="on">Random split (DDC paper)</button><button data-s="time">Time split (deployment)</button></div>
+      <div class="chartbox" style="height:240px"><canvas id="h2Chart"></canvas></div>
+      <table class="t" id="h2Table" style="margin-top:10px"></table>
+    </div>
+  </div>
+  <div class="box section diagram">
+    <div class="kicker">D · The mechanism</div>
+    <div class="grid2" style="align-items:center">
+      <svg viewBox="0 0 480 260" role="img" aria-label="DDC removes the training-era popularity direction while test-era hits lie elsewhere">
+        <defs><marker id="ab" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2f5bb7"/></marker>
+        <marker id="ao" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f08a3c"/></marker></defs>
+        <line x1="40" y1="220" x2="330" y2="180" stroke="#2f5bb7" stroke-width="4" marker-end="url(#ab)"/>
+        <line x1="40" y1="220" x2="230" y2="50" stroke="#f08a3c" stroke-width="3.5" stroke-dasharray="8 6" marker-end="url(#ao)"/>
+        <g fill="#2f5bb7"><circle cx="355" cy="170" r="6"/><circle cx="372" cy="182" r="6"/><circle cx="362" cy="192" r="6"/><circle cx="380" cy="166" r="6"/></g>
+        <g fill="#f08a3c"><circle cx="245" cy="35" r="6"/><circle cx="262" cy="46" r="6"/><circle cx="250" cy="58" r="6"/><circle cx="266" cy="30" r="6"/></g>
+        <text x="350" y="214" font-size="14" fill="#2f5bb7" font-weight="700">training-era hits</text><text x="350" y="231" font-size="13" fill="#2f5bb7">(Star Wars)</text>
+        <text x="280" y="44" font-size="14" fill="#f08a3c" font-weight="700">test-era hits</text><text x="280" y="61" font-size="13" fill="#f08a3c">(Gladiator)</text>
+        <text x="40" y="250" font-size="13" fill="#5b6676">blue = DDC's e_pop, learned once from all training data</text>
+      </svg>
+      <div>
+        <p><b>DDC pushes users away from the blue direction</b> — the hits of the training years. Today's hits lie elsewhere and are untouched, so accuracy does not improve.</p>
+        <p><b>Repairing the geometry does not help:</b> re-learning the direction per time window changed results by only ±0.3% (not significant).</p>
+        <p><b>Lesson →</b> put <span class="c-ours"><b>current</b></span> popularity into the score, and control popularity bias <b>per user</b>, separately. That is our two-step method (③ Operator console).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= OPERATOR ================= -->
+<section class="view light" id="view-operator">
+  <h2>Operator console: one knob, measured cost</h2>
+  <p class="lead">Everything below is recomputed live over all test users (full test period, the paper's protocol) when you move a control.</p>
+  <div class="grid2">
+    <div class="box">
+      <div class="kicker">Controls</div>
+      <div class="slider-row"><span>Niche exposure ρ</span><input type="range" id="rhoO" min="0" max="4" step="1" value="4"><b id="rhoOv">1.00</b></div>
+      <p class="note">0 = anchor only (accurate, ~100% popular) · 1 = match each user's own popular/niche mix.</p>
+      <div class="slider-row"><span>Backbone</span><div class="seg" id="bbSeg"><button data-b="mf" class="on">MF</button><button data-b="lgcn">LightGCN</button></div></div>
+      <div class="kpis" id="opKpis"></div>
+      <div class="busy" id="opBusy"></div>
+    </div>
+    <div class="box">
+      <div class="kicker">Accuracy vs. popularity bias</div>
+      <div class="chartbox"><canvas id="toChart"></canvas></div>
+      <p class="note">Each point = one ρ (0 → 1). <b class="c-ours">Orange</b>: anchor, then calibrate (ours). <b style="color:#9aa3ae">Gray</b>: calibrate plain backbone only. Dashed line: users' real popular share.</p>
+    </div>
+  </div>
+  <div class="grid2 section">
+    <div class="box">
+      <div class="kicker">How ours works</div>
+      <p><b>① Anchor</b> — add how popular an item is <i>right now</i> to the backbone score:</p>
+      <div class="formula" id="f1"></div>
+      <p class="note" id="f1note"></p>
+      <p><b>② Calibrate</b> — give each user their own popular/niche mix: popular slots in the top-20</p>
+      <div class="formula" id="f2"></div>
+      <p class="note"><i>h<sub>u</sub></i> = share of popular items in the user's history (popular = top 20% of items). Popular slots are filled from a popular-only pool, the rest from a niche-only pool, each in score order. Example: <i>h<sub>u</sub></i> = 60%, ρ = 1 → 12 popular + 8 niche.</p>
+    </div>
+    <div class="box costs">
+      <div class="kicker">Measured cost (feasibility)</div>
+      <div class="kpis" id="costKpis" style="grid-template-columns:repeat(2,1fr)"></div>
+      <p class="note" id="costNote"></p>
+      <button class="btn ghost" id="measureBtn">Measure again</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RESULTS ================= -->
+<section class="view light" id="view-results">
+  <h2>Results (paper protocol, 3 seeds)</h2>
+  <p class="lead">Time split 80 / 10 / 10 · hyper-parameters tuned on validation only · refit on train + valid · test once · 3 seeds · paired t-test vs. MF.</p>
+  <div class="grid2">
+    <div class="box"><h3>Douban (9 years, strong drift)</h3><table class="t" id="resDouban"></table></div>
+    <div class="box"><h3>MovieLens-1M (3 years, little drift)</h3><table class="t" id="resMl"></table></div>
+  </div>
+  <div class="grid2 section">
+    <div class="box">
+      <h3>Also holds with another anchor and backbone (ρ = 1, NDCG@20)</h3>
+      <table class="t">
+        <tr><th>Setting</th><th>Anchor → calibrate</th><th>Calibrate only</th><th>Seeds</th></tr>
+        <tr><td>PDA as the anchor · ML-1M / Douban</td><td><b>0.2563 / 0.0565</b></td><td>0.2409 / 0.0248</td><td>3</td></tr>
+        <tr><td>LightGCN as the backbone · ML-1M / Douban</td><td><b>0.2582 / 0.0537</b></td><td>0.2453 / 0.0247</td><td>3 / 1</td></tr>
+      </table>
+      <p class="note">The demo engine uses seed 0 (all MovieLens test users; a fixed random 1,500 Douban test users), so its numbers differ slightly from these 3-seed means.</p>
+    </div>
+    <div class="box">
+      <h3>Limitations</h3>
+      <ul>
+        <li>Tmall time-split result is one seed so far.</li>
+        <li>Anchored lists cover only 2–10% of the catalogue.</li>
+        <li>No CausalEPP baseline yet; DDC not re-tuned for the time split.</li>
+        <li>MovieLens has little drift, so the gains there are small.</li>
+      </ul>
+      <h3 style="margin-top:12px">Links</h3>
+      <ul>
+        <li><a href="slides/Project_1.pdf">Slides (PDF)</a></li>
+        <li><a href="https://github.com/ellatso/when-popularity-moves">Code: engine, parity test, data pipeline</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="box section">
+    <h3>Team · Group 1 · NYCU Big Data Analytics, Fall 2026</h3>
+    <ul class="team">
+      <li>左承臻 113700058 — topic & research design; implementation and experiments; analysis; demo</li>
+      <li>胡馨予 113701031 — literature review (DDC, CausalEPP, PDA)</li>
+      <li>喻潔美 112705020 — slide design; video</li>
+      <li>李孟澤 315551147 — data checks; demo testing; Tmall extra seeds</li>
+      <li>邱泓崴 315581033 — script and Q&amp;A preparation</li>
+    </ul>
+    <p class="note">Data: MovieLens-1M (GroupLens), Douban-Movie, Tmall (as released with DDC). This site ships only derived data (trained embeddings, counts, titles), not the raw rating files. ReelNow is a fictional platform.</p>
+  </div>
+</section>
+<footer>When Popularity Moves · Group 1 · NYCU Big Data Analytics Techniques and Applications, Fall 2026</footer>
+</main>
+
+<script src="vendor/chart.umd.min.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="data/static.js"></script>
+<script src="data/ml1m.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
