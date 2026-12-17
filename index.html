@@ -48,8 +48,10 @@
 <!-- ================= PLATFORM ================= -->
 <section class="view" id="view-platform">
   <div class="platform">
+    <div class="takeaway"><b>What this page shows:</b> the model is trained once and never retrained; ours only re-counts what is popular each month. That alone more than doubles accuracy over frozen MF on Douban (NDCG@20 ×2.1 at ρ = 1), and on MovieLens keeps MF-level accuracy (−0.4%) while recommending far more niche films that users really watch (niche recall ×9).</div>
+    <div class="scale" id="scaleBar"></div>
     <div class="controls">
-      <div class="ctl">User <select id="userSel"></select> <button class="tbtn" id="randUser" title="random user">🎲</button></div>
+      <div class="ctl">User <select id="userSel"></select> <button class="tbtn" id="randUser" title="pick any test user at random">🎲 Random user</button></div>
       <div class="ctl">Compare <div class="seg" id="beforeSeg"><button data-e="MF" class="on">MF</button><button data-e="DDC">DDC</button></div> vs <b class="c-ours">Ours</b></div>
       <div class="ctl">Niche exposure ρ <input type="range" id="rhoP" min="0" max="4" step="1" value="4"><b id="rhoPv">1.00</b></div>
       <div class="timebar">
@@ -77,6 +79,7 @@
 
 <!-- ================= WHY ================= -->
 <section class="view" id="view-why">
+  <div class="takeaway"><b>What this page shows:</b> DDC learns one popularity direction from the past. Over 9 years on Douban that direction loses its grip on the current hits (rank correlation 0.84 → 0.54), and on DDC's own Tmall data its +11.9% gain becomes −19.8% once it is tested on the future instead of a random split.</div>
   <h2>Why static debiasing fails: what is popular keeps moving</h2>
   <p class="lead">DDC learns one "popularity direction" from all training data and pushes users away from it. When the hits change, it is removing yesterday's popularity.</p>
   <div class="box">
@@ -128,6 +131,7 @@
 
 <!-- ================= OPERATOR ================= -->
 <section class="view light" id="view-operator">
+  <div class="takeaway"><b>What this page shows:</b> a platform operator gets one knob, ρ, that trades a little accuracy for niche exposure, on either backbone. Keeping it current costs only re-counting interactions, not retraining; the latency and update cost below are measured live in this browser.</div>
   <h2>Operator console: one knob, measured cost</h2>
   <p class="lead">Everything below is recomputed live over all test users (full test period, the paper's protocol) when you move a control.</p>
   <div class="grid2">
@@ -166,6 +170,7 @@
 
 <!-- ================= RESULTS ================= -->
 <section class="view light" id="view-results">
+  <div class="takeaway"><b>What this page shows:</b> under a time split, popularity-aware scoring helps most where popularity drifts most: on Douban (9 years) NDCG@20 is about 2.2× MF and DDC; on MovieLens-1M (3 years) the gain is small (+4%). Calibration then adds niche exposure on top.</div>
   <h2>Results (paper protocol, 3 seeds)</h2>
   <p class="lead">Time split 80 / 10 / 10 · hyper-parameters tuned on validation only · refit on train + valid · test once · 3 seeds · paired t-test vs. MF.</p>
   <div class="grid2">

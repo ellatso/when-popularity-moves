@@ -65,7 +65,7 @@
   }
   function listRow(label, cls, engine, rho) {
     const E = S.E, T = E.steps[S.step], mask = E.maskSet(S.u, T), truth = E.truthAt(S.u, S.step, mask);
-    const t0 = performance.now(); const L = E.recommend(engine, S.u, S.step, rho, mask); const ms = performance.now() - t0;
+    const t0 = performance.now(); const L = E.recommend(engine, S.u, S.step, rho, mask); const ms = performance.now() - t0; S.lastMs = Math.max(S.lastMs || 0, ms);
     let hits = 0, niche = 0, pop = 0;
     const cards = L.map((i) => {
       const ti = itemTitle(i), isPop = !!E.head[i], hit = truth.has(i), tr = itemTrend(i, T);
@@ -83,9 +83,12 @@
     const a = E.steps[S.step], b = E.steps[S.step + 1] - 86400;
     $('whenLbl').innerHTML = `Month ${S.step + 1} of ${E.nSteps}<small>${dateStr(a)} → ${dateStr(b)} · models trained before ${dateStr(E.steps[0])}</small>`;
     $('prevM').disabled = S.step === 0; $('nextM').disabled = S.step >= E.nSteps - 1;
+    S.lastMs = 0;
     const before = listRow(S.before === 'MF' ? 'Before · MF (trained once, frozen)' : 'Before · DDC, KDD 2026 (trained once, frozen)', S.before === 'MF' ? 'c-mf' : 'c-ddc', S.before, 0);
     const after = listRow(`After · Ours (same frozen model + this month's popularity, ρ = ${rho.toFixed(2)})`, 'c-ours', 'Ours', rho);
     $('rowBefore').innerHTML = before.html; $('rowAfter').innerHTML = after.html;
+    const nPast = E.seenOff[E.nu], nTest = E.tu.length, f = (x) => x.toLocaleString('en-US');
+    $('scaleBar').innerHTML = `<span>${S.ds === 'ml1m' ? 'MovieLens-1M' : 'Douban (fixed sample of test users)'}</span><span><b>${f(E.nu)}</b> test users</span><span><b>${f(E.ni)}</b> films scored per request</span><span><b>${f(nPast)}</b> past + <b>${f(nTest)}</b> test-period interactions</span><span><b>${E.d}</b>-dim embeddings</span><span class="live">● live in your browser · ${S.lastMs.toFixed(1)} ms per list</span>`;
     const seen = E.seenOff[S.u + 1] - E.seenOff[S.u];
     const w = [...before.truth].map((i) => itemTitle(i).name);
     $('userBar').innerHTML = `<span>History before the test period: <b>${seen}</b> films · popular share <b>${(E.hu[S.u] * 100).toFixed(0)}%</b></span>` +
