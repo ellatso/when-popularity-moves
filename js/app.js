@@ -26,6 +26,7 @@
     $('loading').classList.remove('on');
     renderPlatform(); renderWhy(); renderResults(); renderFormula();
     if (current() === 'operator') renderOperator();
+    if (current() === 'try') { TRY.lists = null; tryDraw(); renderTry(); }
   }
   const current = () => document.querySelector('.view.active').id.replace('view-', '');
 
@@ -249,12 +250,80 @@
     }
   }
 
+  // ---------------- TRY IT YOURSELF ----------------
+  const TRY = { picks: [], popular: null, lists: null, want: new Set(), order: null, revealed: false };
+  function posterCard(i, cls, attr) {
+    const ti = itemTitle(i), cv = cover(i), pp = window.WPM.posters ? window.WPM.posters[i] : null;
+    const img = pp ? `<img src="https://image.tmdb.org/t/p/w185/${pp}.jpg" alt="" loading="lazy" onerror="this.parentNode.classList.remove('has-img');this.remove()">` : '';
+    return `<div class="card ${cls}" ${attr} title="${ti.name} ${ti.year}"><div class="poster${pp ? ' has-img' : ''}" style="background:${cv.bg}">${img}<div class="g">${cv.g}</div><div><div class="t">${ti.name}</div><div class="y">${ti.year}</div></div></div></div>`;
+  }
+  function renderTry() {
+    const ok = S.ds === 'ml1m' && S.E;
+    $('tryNeedMl').style.display = ok ? 'none' : ''; $('tryMain').style.display = ok ? '' : 'none'; $('tryOut').style.display = ok ? '' : 'none';
+    if (!ok) return;
+    const E = S.E;
+    if (!TRY.popular) {
+      const tot = new Float64Array(E.ni); for (let m = 0; m < E.nMonths; m++) for (let i = 0; i < E.ni; i++) tot[i] += E.trendRaw[m * E.ni + i];
+      TRY.popular = Array.from({ length: E.ni }, (_, i) => i).sort((x, y) => tot[y] - tot[x]).slice(0, 48);
+      $('tryMonth').innerHTML = E.steps.slice(0, E.nSteps).map((t, s) => `<option value="${s}">month ${s + 1} · ${dateStr(t).slice(0, 7)}</option>`).join('');
+    }
+    tryGrid();
+    tryPicks();
+  }
+  function tryGrid() {
+    const E = S.E, q = $('tryQ').value.trim().toLowerCase();
+    let ids = TRY.popular;
+    if (q.length >= 2) { ids = []; const T = E.D.titles; for (let i = 0; i < E.ni && ids.length < 48; i++) { const n = itemTitle(i).name.toLowerCase(); if (n.includes(q) || T[i].toLowerCase().includes(q)) ids.push(i); } }
+    $('tryGrid').innerHTML = ids.length ? ids.map((i) => posterCard(i, TRY.picks.includes(i) ? 'sel' : '', `data-pick="${i}"`)).join('') : '<p class="note">No film with that title in MovieLens-1M.</p>';
+    $('tryGrid').querySelectorAll('[data-pick]').forEach((el) => el.onclick = () => { const i = +el.dataset.pick; const k = TRY.picks.indexOf(i); if (k >= 0) TRY.picks.splice(k, 1); else TRY.picks.push(i); el.classList.toggle('sel', k < 0); tryPicks(); });
+  }
+  function tryPicks() {
+    $('tryPicks').innerHTML = TRY.picks.length ? TRY.picks.map((i) => `<span data-un="${i}" title="remove">${itemTitle(i).name} ✕</span>`).join('') : '<span class="empty">nothing yet — click posters on the left</span>';
+    $('tryPicks').querySelectorAll('[data-un]').forEach((el) => el.onclick = () => { TRY.picks = TRY.picks.filter((x) => x !== +el.dataset.un); tryGrid(); tryPicks(); });
+    $('tryGo').disabled = TRY.picks.length < 3;
+    $('tryInfo').textContent = TRY.picks.length < 3 ? ` ${3 - TRY.picks.length} more to go` : '';
+  }
+  function tryRun() {
+    const E = S.E, s = +$('tryMonth').value, picks = TRY.picks.slice();
+    const t0 = performance.now();
+    const v = E.guestVector(picks), mask = new Set(picks), h = picks.filter((i) => E.head[i]).length / picks.length;
+    const mf = E.recommendGuest('MF', v, s, 0, mask, h).slice(0, 10), ours = E.recommendGuest('Ours', v, s, 1, mask, h).slice(0, 10);
+    const ms = performance.now() - t0;
+    TRY.lists = { MF: mf, Ours: ours }; TRY.order = Math.random() < 0.5 ? ['MF', 'Ours'] : ['Ours', 'MF']; TRY.want = new Set(); TRY.revealed = false;
+    TRY.meta = { ms, h, month: $('tryMonth').selectedOptions[0].textContent };
+    tryDraw();
+    $('tryOut').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function tryDraw() {
+    const E = S.E, L = TRY.lists; if (!L) { $('tryOut').innerHTML = ''; return; }
+    const name = { MF: 'MF (frozen model)', Ours: 'Ours (same model + this month\'s popularity, ρ = 1)' };
+    const count = (e) => L[e].filter((i) => TRY.want.has(e + ':' + i)).length;
+    const rows = TRY.order.map((e, k) => {
+      const lbl = TRY.revealed ? `<span class="${e === 'Ours' ? 'c-ours' : 'c-mf'}">List ${'AB'[k]} = ${name[e]}</span>` : `List ${'AB'[k]}`;
+      const pop = L[e].filter((i) => E.head[i]).length;
+      const chips = `<span class="chip hit">you'd watch <b>${count(e)}</b></span>` + (TRY.revealed ? `<span class="chip">popular items <b>${pop}/${L[e].length}</b></span>` : '');
+      return `<div class="tryrow"><div class="rowhead"><h3>${lbl}</h3>${chips}</div><div class="cards">${L[e].map((i) => posterCard(i, TRY.want.has(e + ':' + i) ? 'want' : '', `data-want="${e}:${i}"`)).join('')}</div></div>`;
+    }).join('');
+    let verdict = '';
+    if (TRY.revealed) {
+      const a = count('Ours'), b = count('MF');
+      verdict = `<p class="verdict">${a > b ? `You picked more from <b class="c-ours">ours</b> (${a} vs ${b}).` : a < b ? `You picked more from <b class="c-mf">MF</b> (${b} vs ${a}). Fair: ours is tuned for what people go on to watch on the platform that month, not only for taste.` : `A tie (${a} vs ${b}).`}</p>`;
+    }
+    $('tryOut').innerHTML = `<div class="box"><div class="kicker">3 · Click every film you would actually watch (${TRY.meta.month})</div>
+      <p class="note">Both lists were computed just now in your browser from your ${TRY.picks.length} picks (${TRY.meta.ms.toFixed(0)} ms, including folding you into the model). The order is random.</p>
+      ${rows}${verdict}<div class="reveal">${TRY.revealed ? '<button class="tbtn" id="tryAgain">Pick again</button>' : '<button class="btn" id="tryReveal">Reveal which list is ours</button>'}</div></div>`;
+    $('tryOut').querySelectorAll('[data-want]').forEach((el) => el.onclick = () => { const k = el.dataset.want; if (TRY.want.has(k)) TRY.want.delete(k); else TRY.want.add(k); tryDraw(); });
+    if ($('tryReveal')) $('tryReveal').onclick = () => { TRY.revealed = true; tryDraw(); };
+    if ($('tryAgain')) $('tryAgain').onclick = () => { TRY.lists = null; tryDraw(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  }
+
   // ---------------- wiring ----------------
   function show(v) {
     document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === v));
     document.querySelectorAll('.view').forEach((x) => x.classList.toggle('active', x.id === 'view-' + v));
     if (v === 'operator') { renderOperator(); if (!$('costKpis').innerHTML) measureCost(); }
     if (v === 'why') renderWhy();
+    if (v === 'try') renderTry();
     window.scrollTo({ top: 0 });
   }
   document.querySelectorAll('.tab').forEach((t) => t.onclick = () => show(t.dataset.view));
@@ -278,5 +347,7 @@
   };
   $('tmSlider').oninput = renderTM;
   $('measureBtn').onclick = measureCost;
+  $('tryQ').oninput = () => tryGrid();
+  $('tryGo').onclick = tryRun;
   useDataset('ml1m');
 })();

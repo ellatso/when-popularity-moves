@@ -118,6 +118,42 @@
       const keep = new Set(hs.slice(0, nh).concat(ts.slice(0, nt)));
       return row.filter(x => keep.has(x)).slice(0, K);
     }
+    // ---------- visitor ("try it yourself") ----------
+    // Fold a new visitor into the frozen backbone: BPR on the films they picked vs. random films,
+    // item embeddings fixed, then rescaled to the median norm of real users (so λσ keeps its meaning).
+    guestVector(items, backbone = 'mf') {
+      const E = this.emb[backbone], d = this.d, I = E.I, ni = this.ni, U = E.U;
+      const v = new Float64Array(d); items.forEach((i) => { for (let k = 0; k < d; k++) v[k] += I[i * d + k] / items.length; });
+      let seed = 12345; const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+      const picked = new Set(items), lr = 0.05, reg = 1e-3;
+      for (let it = 0; it < 300; it++) for (const i of items) for (let n = 0; n < 10; n++) {
+        let j; do { j = Math.floor(rnd() * ni); } while (picked.has(j));
+        let x = 0; for (let k = 0; k < d; k++) x += v[k] * (I[i * d + k] - I[j * d + k]);
+        const g = 1 / (1 + Math.exp(x));
+        for (let k = 0; k < d; k++) v[k] += lr * (g * (I[i * d + k] - I[j * d + k]) - reg * v[k]);
+      }
+      if (!E.medNorm) { const ns = []; for (let u = 0; u < this.nu; u++) { let q = 0; for (let k = 0; k < d; k++) q += U[u * d + k] ** 2; ns.push(Math.sqrt(q)); } ns.sort((a, b) => a - b); E.medNorm = ns[ns.length >> 1]; }
+      let q = 0; for (let k = 0; k < d; k++) q += v[k] * v[k]; const f = E.medNorm / Math.sqrt(q || 1);
+      const out = new Float32Array(d); for (let k = 0; k < d; k++) out[k] = v[k] * f; return out;
+    }
+    // same ranking rules as recommend(), for a visitor vector; h = visitor's popular share
+    recommendGuest(engine, vec, s, rho, mask, h, backbone = 'mf') {
+      const E = this.emb[backbone], d = this.d, I = E.I, b = new Float32Array(this.ni);
+      for (let i = 0; i < this.ni; i++) { let x = 0; for (let k = 0; k < d; k++) x += vec[k] * I[i * d + k]; b[i] = x; }
+      if (engine === 'MF') return this.topN(b, mask, K).ids;
+      const c = E.lam * E.sigma, p = this.prior[s], sc = new Float32Array(this.ni);
+      for (let i = 0; i < this.ni; i++) sc[i] = Math.fround(b[i] + Math.fround(c * p[i]));
+      const hh = this.topN(sc, mask, K, 'head'), t = this.topN(sc, mask, K, 'tail');
+      const cand = hh.ids.map((id, k) => [id, hh.vals[k], k]).concat(t.ids.map((id, k) => [id, t.vals[k], K + k]));
+      cand.sort((a, b2) => (b2[1] - a[1]) || (a[2] - b2[2]));
+      const row = cand.map(x => x[0]);
+      if (!rho) return row.slice(0, K);
+      const target = 1 - rho * (1 - h);
+      const hs = row.filter(x => this.head[x]), ts = row.filter(x => !this.head[x]);
+      let nh = pyRound(target * K); nh = Math.min(nh, hs.length); const nt = Math.min(K - nh, ts.length); nh = K - nt;
+      const keep = new Set(hs.slice(0, nh).concat(ts.slice(0, nt)));
+      return row.filter(x => keep.has(x)).slice(0, K);
+    }
     // ---------- evaluation ----------
     static ndcg(list, truth) {
       let dcg = 0, idcg = 0; const n = Math.min(truth.size, K);

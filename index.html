@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>When Popularity Moves — ReelNow demo (Group 1)</title>
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
-<link rel="stylesheet" href="css/style.css?v=20261217">
+<link rel="stylesheet" href="css/style.css?v=20261217b">
 </head>
 <body>
 <header class="topbar">
@@ -16,6 +16,7 @@
     <button class="tab" data-view="why">② Why others fail</button>
     <button class="tab" data-view="operator">③ Operator</button>
     <button class="tab" data-view="results">④ Results</button>
+    <button class="tab" data-view="try">⑤ Try it yourself</button>
   </nav>
   <div class="ds">Data
     <div class="seg" id="dsSeg"><button data-ds="ml1m" class="on">MovieLens-1M · titles</button><button data-ds="douban">Douban · 9 yrs drift</button></div>
@@ -168,6 +169,29 @@
   </div>
 </section>
 
+<!-- ================= TRY IT ================= -->
+<section class="view light" id="view-try">
+  <div class="takeaway"><b>What this page shows:</b> you become a new ReelNow user. Pick a few films you like; the same frozen model folds you in on the spot and both engines recommend for you. Mark the films you would actually watch, then reveal which list was ours.</div>
+  <h2>Try it yourself</h2>
+  <div id="tryNeedMl" class="note" style="display:none">Switch the data set (top right) to <b>MovieLens-1M</b> — only it has film titles.</div>
+  <div class="grid2" id="tryMain">
+    <div class="box">
+      <div class="kicker">1 · Pick at least 3 films you like</div>
+      <input type="search" id="tryQ" class="tryq" placeholder="Search a title, e.g. Matrix, Titanic, Toy Story…" autocomplete="off">
+      <div class="trygrid" id="tryGrid"></div>
+    </div>
+    <div class="box">
+      <div class="kicker">2 · Your picks</div>
+      <div id="tryPicks" class="trypicks"></div>
+      <div class="slider-row" style="margin-top:12px"><span>Pretend it is</span><select id="tryMonth"></select></div>
+      <p class="note">Ours uses what is popular on the platform that month; the model itself never changes.</p>
+      <button class="btn" id="tryGo" disabled>Recommend for me ▶</button>
+      <span class="note" id="tryInfo"></span>
+    </div>
+  </div>
+  <div id="tryOut" class="section"></div>
+</section>
+
 <!-- ================= RESULTS ================= -->
 <section class="view light" id="view-results">
   <div class="takeaway"><b>What this page shows:</b> under a time split, popularity-aware scoring helps most where popularity drifts most: on Douban (9 years) NDCG@20 is about 2.2× MF and DDC; on MovieLens-1M (3 years) the gain is small (+4%). Calibration then adds niche exposure on top.</div>
@@ -219,11 +243,11 @@
 
 <script src="vendor/chart.umd.min.js"></script>
 <script src="vendor/katex/katex.min.js"></script>
-<script src="data/static.js?v=20261217"></script>
-<script src="data/ml1m.js?v=20261217"></script>
-<script src="data/ml1m_meta.js?v=20261217"></script>
-<script src="data/posters.js?v=20261217"></script>
-<script src="js/engine.js?v=20261217"></script>
-<script src="js/app.js?v=20261217"></script>
+<script src="data/static.js?v=20261217b"></script>
+<script src="data/ml1m.js?v=20261217b"></script>
+<script src="data/ml1m_meta.js?v=20261217b"></script>
+<script src="data/posters.js?v=20261217b"></script>
+<script src="js/engine.js?v=20261217b"></script>
+<script src="js/app.js?v=20261217b"></script>
 </body>
 </html>

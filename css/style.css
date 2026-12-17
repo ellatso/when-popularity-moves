@@ -151,3 +151,20 @@ footer { text-align: center; color: var(--ink-muted); font-size: 13px; padding: 
 .scale { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 12px; font-size: 13.5px; color: #555; }
 .scale b { color: #222; font-variant-numeric: tabular-nums; }
 .scale .live { color: #1f9d5c; font-weight: 700; }
+/* try it yourself */
+.tryq { width: 100%; padding: 10px 12px; border: 1px solid var(--card-line); border-radius: 9px; font-size: 15px; margin: 4px 0 12px; }
+.trygrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; max-height: 460px; overflow-y: auto; padding: 4px; }
+.trygrid .card, .tryrow .card { cursor: pointer; }
+.trygrid .card.sel { border-color: var(--ours); box-shadow: 0 0 0 3px var(--ours-soft); }
+.trygrid .card.sel::after { content: "♥"; position: absolute; top: -9px; right: -8px; z-index: 3; background: var(--ours); color: #fff; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; }
+.trygrid .poster .t { font-size: 11.5px; }
+.trypicks { display: flex; flex-wrap: wrap; gap: 6px; min-height: 34px; }
+.trypicks span { background: var(--ours-soft); color: #b35a12; border-radius: 99px; padding: 4px 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
+.trypicks .empty { background: none; color: var(--ink-muted); font-weight: 400; cursor: default; }
+#tryGo:disabled { opacity: .45; }
+.tryrow { margin-bottom: 18px; }
+.tryrow .cards { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.tryrow .card.want { border-color: var(--good); box-shadow: 0 0 0 3px rgba(31,157,92,.18); }
+.tryrow .card.want::after { content: "✓"; position: absolute; top: -9px; right: -8px; z-index: 3; background: var(--good); color: #fff; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 13px; }
+.reveal { margin-top: 8px; }
+.verdict { font-size: 17px; margin: 10px 0 4px; }
