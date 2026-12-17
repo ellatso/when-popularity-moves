@@ -30,9 +30,18 @@
   const current = () => document.querySelector('.view.active').id.replace('view-', '');
 
   // ---------------- item helpers ----------------
+  const GENRE = { Drama: ['#7b5ea7', '#3d2b63'], Comedy: ['#f5b83d', '#e2703a'], Action: ['#e05252', '#7d1f1f'], Horror: ['#4a4a4a', '#5e1111'],
+    Adventure: ['#35a07c', '#1d5244'], Crime: ['#4a5f7d', '#1b2533'], Thriller: ['#5c4f73', '#211b2b'], Animation: ['#45b2e0', '#2667b0'],
+    "Children's": ['#9ccc56', '#4c8c2b'], Documentary: ['#9a9a9a', '#4a4a4a'], 'Sci-Fi': ['#2bb3c0', '#16486b'], Romance: ['#ea7aa3', '#9c3360'],
+    Mystery: ['#6a6fae', '#2b2d4e'], Western: ['#c08445', '#6e4318'], Musical: ['#c77dde', '#7a3b9c'], 'Film-Noir': ['#666', '#111'], War: ['#7d8268', '#3b3d30'], Fantasy: ['#9b59b6', '#4a235a'] };
+  function cover(i) {
+    const meta = window.WPM.ml1m_meta, g = S.ds === 'ml1m' && meta ? meta.genre[i] : '';
+    if (GENRE[g]) return { g, bg: `linear-gradient(160deg, ${GENRE[g][0]}, ${GENRE[g][1]})` };
+    const h = (i * 137) % 360; return { g: S.ds === 'douban' ? 'Douban film' : g, bg: `linear-gradient(160deg, hsl(${h},45%,55%), hsl(${(h + 40) % 360},45%,28%))` };
+  }
   function itemTitle(i) {
     const t = S.E.D.titles; if (!t) return { name: 'Movie #' + i, year: '' };
-    const m = /^(.*) \((\d{4})\)$/.exec(t[i]); return m ? { name: m[1], year: m[2] } : { name: t[i], year: '' };
+    const m = /^(.*) \((\d{4})\)$/.exec(t[i]); let name = m ? m[1] : t[i]; const a = /^(.*), (The|A|An|Les|La|Le|Il|El|Das|Der|Die)( \(.*\))?$/.exec(name); if (a) name = a[2] + ' ' + a[1] + (a[3] || ''); return { name, year: m ? m[2] : '' };
   }
   function itemTrend(i, ts) {   // 12 months of share up to (not incl.) the month of ts
     const E = S.E; let m = E.monthIndexOf(ts); if (m < 0) m = E.nMonths;
@@ -44,7 +53,7 @@
     if (!seg.length) return '';
     const mx = Math.max(...seg, 1e-9), w = 46, h = 18;
     const pts = seg.map((v, k) => `${(k / Math.max(1, seg.length - 1)) * (w - 2) + 1},${h - 2 - (v / mx) * (h - 4)}`).join(' ');
-    return `<svg viewBox="0 0 ${w} ${h}"><polyline fill="none" stroke="${up ? '#f5a25d' : '#8d97a8'}" stroke-width="1.8" points="${pts}"/></svg>`;
+    return `<svg viewBox="0 0 ${w} ${h}"><polyline fill="none" stroke="${up ? '#e8833a' : '#8a949c'}" stroke-width="1.8" points="${pts}"/></svg>`;
   }
 
   // ---------------- PLATFORM ----------------
@@ -61,7 +70,8 @@
     const cards = L.map((i) => {
       const ti = itemTitle(i), isPop = !!E.head[i], hit = truth.has(i), tr = itemTrend(i, T);
       if (hit) { hits++; if (!isPop) niche++; } if (isPop) pop++;
-      return `<div class="card ${isPop ? 'pop' : 'niche'} ${hit ? 'hit' : ''}" title="${ti.name} ${ti.year}"><div class="t">${ti.name}</div><div class="meta"><span class="tag">${isPop ? 'Popular' : 'Niche'} ${ti.year ? '· ' + ti.year : ''}</span>${spark(tr.seg, tr.up)}</div></div>`;
+      const cv = cover(i);
+      return `<div class="card ${isPop ? 'pop' : 'niche'} ${hit ? 'hit' : ''}" title="${ti.name} ${ti.year}"><div class="poster" style="background:${cv.bg}"><div class="g">${cv.g}</div><div><div class="t">${ti.name}</div><div class="y">${ti.year}</div></div></div><div class="meta"><span class="tag">${isPop ? 'Popular' : 'Niche'}</span>${spark(tr.seg, tr.up)}</div></div>`;
     }).join('');
     return { truth, html: `<div class="rowhead"><h3 class="${cls}">${label}</h3><span class="chip hit">watched this month <b>${hits}</b></span><span class="chip niche">of them niche <b>${niche}</b></span><span class="chip">popular items <b>${pop}/20</b></span><span class="chip">computed in <b>${ms.toFixed(1)}</b> ms</span></div><div class="cards">${cards}</div>` };
   }
@@ -117,7 +127,7 @@
   }
   function darkOpts(ytitle) {
     return { responsive: true, maintainAspectRatio: false, animation: { duration: 250 }, plugins: { legend: { display: false } },
-      scales: { x: { ticks: { color: '#9aa6ba' }, grid: { color: '#222b3c' } }, y: { beginAtZero: true, title: { display: true, text: ytitle, color: '#9aa6ba' }, ticks: { color: '#9aa6ba' }, grid: { color: '#222b3c' } } } };
+      scales: { x: { ticks: { color: '#5b6676' }, grid: { color: '#eef1f5' } }, y: { beginAtZero: true, title: { display: true, text: ytitle, color: '#5b6676' }, ticks: { color: '#5b6676' }, grid: { color: '#eef1f5' } } } };
   }
 
   // ---------------- WHY ----------------
