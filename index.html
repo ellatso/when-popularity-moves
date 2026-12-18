@@ -33,7 +33,7 @@
     <p>ReelNow is a demo streaming platform. It serves the same users with three engines — plain <b class="c-mf">MF</b>, the newest popularity-debiasing method <b class="c-ddc">DDC (KDD 2026)</b>, and <b class="c-ours">ours</b> — and lets you push time forward to see which one goes stale.</p>
     <div class="stats">
       <div class="stat"><div class="q">Does popularity change over time?</div><div class="a">Yes, on long-horizon data</div><div class="n c-ddc">0.84 → 0.54</div><div class="m">How well the training-time popularity direction still ranks the current hits (1 = perfectly), Douban, 9 years.</div></div>
-      <div class="stat"><div class="q">Does static debiasing still help?</div><div class="a">No — its gain turns into a loss</div><div class="n" style="color:#e5595b">+11.9% → −19.8%</div><div class="m">DDC's gain over MF when only the split changes from random to by-time. Tmall, DDC's own dataset.</div></div>
+      <div class="stat"><div class="q">Does static debiasing still help?</div><div class="a">No — its gain turns into a loss</div><div class="n" style="color:#e5595b">+11.9% → −16.3%</div><div class="m">DDC's gain over MF when only the split changes from random to by-time. Tmall, DDC's own dataset; time split = mean of 3 seeds.</div></div>
       <div class="stat"><div class="q">Can we fix it?</div><div class="a">Yes: anchor, then calibrate</div><div class="n c-ours">2.3×</div><div class="m">Accuracy of our pipeline vs. calibration alone at the same share of popular items. Douban, 3 seeds.</div></div>
     </div>
     <p style="margin-top:26px"><button class="btn" data-go="platform">▶ Try the platform</button></p>
@@ -80,7 +80,7 @@
 
 <!-- ================= WHY ================= -->
 <section class="view" id="view-why">
-  <div class="takeaway"><b>What this page shows:</b> DDC learns one popularity direction from the past. Over 9 years on Douban that direction loses its grip on the current hits (rank correlation 0.84 → 0.54), and on DDC's own Tmall data its +11.9% gain becomes −19.8% once it is tested on the future instead of a random split.</div>
+  <div class="takeaway"><b>What this page shows:</b> DDC learns one popularity direction from the past. Over 9 years on Douban that direction loses its grip on the current hits (rank correlation 0.84 → 0.54), and on DDC's own Tmall data its +11.9% gain becomes −16.3% (mean of 3 seeds) once it is tested on the future instead of a random split.</div>
   <h2>Why static debiasing fails: what is popular keeps moving</h2>
   <p class="lead">DDC learns one "popularity direction" from all training data and pushes users away from it. When the hits change, it is removing yesterday's popularity.</p>
   <div class="box">
@@ -214,7 +214,7 @@
     <div class="box">
       <h3>Limitations</h3>
       <ul>
-        <li>Tmall time-split result is one seed so far.</li>
+        <li>Tmall: time split has 3 seeds; the random-split reproduction has 1 seed.</li>
         <li>Anchored lists cover only 2–10% of the catalogue.</li>
         <li>No CausalEPP baseline yet; DDC not re-tuned for the time split.</li>
         <li>MovieLens has little drift, so the gains there are small.</li>

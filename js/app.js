@@ -171,7 +171,7 @@
     const cfg = { type: 'bar', data: { labels: ['MF as in the paper', 'Regularized MF'], datasets: [{ label: which === 'random' ? 'Random split' : 'Time split', data, backgroundColor: data.map((x) => x < 0 ? '#e5595b' : '#5b86e5') }] },
       options: lightOpts('DDC gain over MF (%)', { plugins: { legend: { display: false } }, scales: { y: { min: -25, max: 20, title: { display: true, text: 'DDC gain over MF (%)' } } } }) };
     if (S.charts.h2) { S.charts.h2.data = cfg.data; S.charts.h2.update(); } else S.charts.h2 = new Chart($('h2Chart'), cfg);
-    $('h2Table').innerHTML = '<tr><th>DDC vs. MF, time split</th><th>gain</th><th>p</th></tr>' + window.WPM.static.ddc_time_split.map((r) => `<tr><td>${r[0]}</td><td class="${r[1].startsWith('-') ? 'neg' : ''}">${r[1].replace('-', '−')}</td><td>${r[2]}</td></tr>`).join('') + `<tr><td colspan="3" class="note">Tmall random split: paper reports +13.0%; we reproduce +11.9% with the official code.</td></tr>`;
+    $('h2Table').innerHTML = '<tr><th>DDC vs. MF, time split</th><th>gain</th><th>p / seeds</th></tr>' + window.WPM.static.ddc_time_split.map((r) => `<tr><td>${r[0]}</td><td class="${r[1].startsWith('-') ? 'neg' : ''}">${r[1].replace('-', '−')}</td><td>${r[2].replace(/-/g, '−')}</td></tr>`).join('') + `<tr><td colspan="3" class="note">Tmall random split: paper reports +13.0%; we reproduce +11.9% with the official code.</td></tr>`;
   }
 
   // ---------------- OPERATOR ----------------
